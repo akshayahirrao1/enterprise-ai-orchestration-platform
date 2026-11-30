@@ -1,0 +1,65 @@
+"""
+Application Configuration and Settings Management using Pydantic Settings.
+"""
+
+from functools import lru_cache
+from typing import List, Literal
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # --- Application Core ---
+    app_name: str = Field(default="Enterprise-AI-Orchestrator", alias="APP_NAME")
+    app_env: Literal["development", "staging", "production", "test"] = Field(
+        default="development", alias="APP_ENV"
+    )
+    debug: bool = Field(default=True, alias="DEBUG")
+    log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    api_v1_prefix: str = Field(default="/api/v1", alias="API_V1_PREFIX")
+    secret_key: str = Field(
+        default="dev-insecure-secret-key-change-in-production-min-32-chars",
+        alias="SECRET_KEY",
+    )
+
+    # --- Server Configuration ---
+    server_host: str = Field(default="0.0.0.0", alias="SERVER_HOST")
+    server_port: int = Field(default=8000, alias="SERVER_PORT")
+    server_workers: int = Field(default=1, alias="SERVER_WORKERS")
+
+    # --- Security & Authentication ---
+    api_key_header_name: str = Field(default="X-API-Key", alias="API_KEY_HEADER_NAME")
+    default_api_key: str = Field(
+        default="dev-enterprise-api-key-12345", alias="DEFAULT_API_KEY"
+    )
+    allowed_origins: List[str] = Field(
+        default=["http://localhost:3000", "http://localhost:8000"],
+        alias="ALLOWED_ORIGINS",
+    )
+
+    # --- LLM Gateway & Providers ---
+    default_llm_provider: Literal["ollama", "mock"] = Field(
+        default="mock", alias="DEFAULT_LLM_PROVIDER"
+    )
+    ollama_base_url: str = Field(
+        default="http://localhost:11434", alias="OLLAMA_BASE_URL"
+    )
+    default_model: str = Field(default="llama3.2:3b", alias="DEFAULT_MODEL")
+    fast_model: str = Field(default="llama3.2:1b", alias="FAST_MODEL")
+    strong_model: str = Field(default="llama3.2:3b", alias="STRONG_MODEL")
+    fallback_model: str = Field(default="llama3.2:1b", alias="FALLBACK_MODEL")
+    llm_timeout_seconds: float = Field(default=60.0, alias="LLM_TIMEOUT_SECONDS")
+    llm_max_retries: int = Field(default=2, alias="LLM_MAX_RETRIES")
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached singleton instance of application settings."""
+    return Settings()
