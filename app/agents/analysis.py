@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.agents.base import BaseAgent, FailureBehavior
 from app.llm.gateway import LLMGateway
 from app.orchestrator.model_router import ModelRouter, RoutingContext
+from app.security.guardrails import sanitize_untrusted_text
 from app.tools.base import Role, ToolContext
 from app.tools.registry import ToolRegistry
 from app.workflows.state import WorkflowState
@@ -121,10 +122,13 @@ class AnalysisAgent(BaseAgent):
                 "metadata": self.append_trace(state, self.name),
             }
 
-        evidence_lines = [
-            f"[{idx}] (Source: {doc.get('source')} | Section: {doc.get('section')})\n{doc.get('snippet', '')}"
-            for idx, doc in enumerate(parsed_in.retrieved_documents, start=1)
-        ]
+        evidence_lines: list[str] = []
+        for idx, doc in enumerate(parsed_in.retrieved_documents, start=1):
+            clean_snippet, _ = sanitize_untrusted_text(str(doc.get("snippet", "")))
+            evidence_lines.append(
+                f"[{idx}] (Source: {doc.get('source')} | Section: {doc.get('section')})\n"
+                f"{clean_snippet}"
+            )
         tool_lines = [f"[Tool: {t.get('tool_name')}] {t.get('output')}" for t in successful_tools]
         prompt_sections: list[str] = []
         if evidence_lines:

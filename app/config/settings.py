@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # --- Security & Authentication ---
     api_key_header_name: str = Field(default="X-API-Key", alias="API_KEY_HEADER_NAME")
     default_api_key: str = Field(default="dev-enterprise-api-key-12345", alias="DEFAULT_API_KEY")
+    enable_api_key_auth: bool = Field(default=False, alias="ENABLE_API_KEY_AUTH")
+    enable_guardrails: bool = Field(default=True, alias="ENABLE_GUARDRAILS")
+    redact_pii_in_responses: bool = Field(default=True, alias="REDACT_PII_IN_RESPONSES")
+    rate_limit_requests_per_minute: int = Field(default=120, alias="RATE_LIMIT_REQUESTS_PER_MINUTE")
     allowed_origins: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:8000"],
         alias="ALLOWED_ORIGINS",

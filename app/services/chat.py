@@ -6,6 +6,7 @@ from app.llm.base import BaseLLMClient
 from app.llm.gateway import LLMGateway
 from app.orchestrator.model_router import ModelRouter, RoutingContext
 from app.schemas.chat import ChatRequest, ChatResponse, RoutingMetadata, UsageMetadata
+from app.security.guardrails import GuardrailEngine, get_guardrail_engine
 
 
 class ChatService:
@@ -17,14 +18,17 @@ class ChatService:
         self,
         llm_client: LLMGateway | BaseLLMClient,
         model_router: ModelRouter | None = None,
+        guardrail_engine: GuardrailEngine | None = None,
     ):
         self.llm_client = llm_client
         self.model_router = model_router
+        self.guardrail_engine = guardrail_engine or get_guardrail_engine()
 
     async def process_chat(self, request: ChatRequest, request_id: str) -> ChatResponse:
         """
         Route the request to the optimal model, invoke the LLM Gateway, and return telemetry.
         """
+        self.guardrail_engine.validate_input(request.prompt, request_id=request_id)
         selected_model = request.model
         selected_provider = request.provider
         routing_metadata: RoutingMetadata | None = None
@@ -86,8 +90,13 @@ class ChatService:
             estimated_cost_usd=result.estimated_cost_usd,
         )
 
+        safe_content = self.guardrail_engine.sanitize_output(
+            result.content,
+            request_id=request_id,
+        ).sanitized_text
+
         return ChatResponse(
-            response=result.content,
+            response=safe_content,
             model=result.model,
             provider=result.provider,
             usage=usage,

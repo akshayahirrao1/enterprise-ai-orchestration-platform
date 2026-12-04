@@ -20,6 +20,7 @@ from app.agents.critic import CriticAgent
 from app.agents.finalizer import FinalizerAgent
 from app.agents.research import ResearchAgent
 from app.agents.retrieval import RetrievalAgent
+from app.security.guardrails import GuardrailEngine, get_guardrail_engine
 from app.tools.base import Role
 from app.workflows.state import WorkflowState
 
@@ -34,12 +35,14 @@ class MultiAgentOrchestrator:
         analysis_agent: AnalysisAgent,
         critic_agent: CriticAgent,
         finalizer_agent: FinalizerAgent,
+        guardrail_engine: GuardrailEngine | None = None,
     ) -> None:
         self.research_agent = research_agent
         self.retrieval_agent = retrieval_agent
         self.analysis_agent = analysis_agent
         self.critic_agent = critic_agent
         self.finalizer_agent = finalizer_agent
+        self.guardrail_engine = guardrail_engine or get_guardrail_engine()
         self._agents = [
             self.research_agent,
             self.retrieval_agent,
@@ -110,6 +113,13 @@ class MultiAgentOrchestrator:
         max_retries: int = 1,
     ) -> WorkflowState:
         """Execute the 5-agent LangGraph pipeline and return the final state."""
+        self.guardrail_engine.validate_input(
+            task,
+            request_id=request_id,
+            user_id=user_id,
+            role=role,
+            tenant_id=tenant_id,
+        )
         initial_state: WorkflowState = {
             "request_id": request_id,
             "user_id": user_id,
@@ -129,4 +139,12 @@ class MultiAgentOrchestrator:
         }
         config: RunnableConfig = {"configurable": {"thread_id": request_id}}
         raw_final = await self.graph.ainvoke(initial_state, config=config)
-        return cast(WorkflowState, dict(raw_final))
+        final_state = cast(WorkflowState, dict(raw_final))
+        final_state["answer"] = self.guardrail_engine.sanitize_output(
+            final_state.get("answer", ""),
+            request_id=request_id,
+            user_id=user_id,
+            role=role,
+            tenant_id=tenant_id,
+        ).sanitized_text
+        return final_state

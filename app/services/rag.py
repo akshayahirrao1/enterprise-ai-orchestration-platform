@@ -18,6 +18,11 @@ from app.schemas.rag import (
     RAGQueryResponse,
     RAGStatsResponse,
 )
+from app.security.guardrails import (
+    GuardrailEngine,
+    get_guardrail_engine,
+    sanitize_untrusted_text,
+)
 from app.tools.base import Role
 from app.vector.chunking import DocumentChunk, chunk_document
 from app.vector.embeddings import BaseEmbedder, DeterministicHashEmbedder, OllamaEmbedder
@@ -52,9 +57,10 @@ def build_rag_context(
 
     for idx, hit in enumerate(hits, start=1):
         meta = hit.chunk.metadata
+        clean_text, _ = sanitize_untrusted_text(hit.chunk.text)
         block = (
             f"[{idx}] (Source: {meta.source} | Title: {meta.title} | Section: {meta.section})\n"
-            f"{hit.chunk.text}"
+            f"{clean_text}"
         )
         if blocks and total_chars + len(block) > max_context_chars:
             break
@@ -105,6 +111,7 @@ class RAGService:
         llm_gateway: LLMGateway,
         model_router: ModelRouter | None = None,
         reranker: BaseReranker | None = None,
+        guardrail_engine: GuardrailEngine | None = None,
         default_chunk_size: int = 500,
         default_chunk_overlap: int = 80,
     ) -> None:
@@ -114,6 +121,7 @@ class RAGService:
         self.model_router = model_router
         self.retriever = HybridRetriever(vector_store=vector_store, embedder=embedder)
         self.reranker = reranker or LexicalCrossReranker()
+        self.guardrail_engine = guardrail_engine or get_guardrail_engine()
         self.default_chunk_size = default_chunk_size
         self.default_chunk_overlap = default_chunk_overlap
 
@@ -164,6 +172,12 @@ class RAGService:
         request_id: str,
     ) -> RAGQueryResponse:
         """Retrieve, rerank, assemble grounded context, generate answer, and attach citations."""
+        self.guardrail_engine.validate_input(
+            request.query,
+            request_id=request_id,
+            role=role,
+            tenant_id=request.tenant_id,
+        )
         candidate_k = max(request.top_k * 2, 6) if request.use_reranker else request.top_k
         hits = await self.retriever.retrieve(
             query=request.query,
@@ -234,10 +248,16 @@ class RAGService:
             request_id=request_id,
         )
 
-        citations = extract_citations(llm_result.content, included_hits)
+        safe_answer = self.guardrail_engine.sanitize_output(
+            llm_result.content,
+            request_id=request_id,
+            role=role,
+            tenant_id=request.tenant_id,
+        ).sanitized_text
+        citations = extract_citations(safe_answer, included_hits)
         return RAGQueryResponse(
             query=request.query,
-            answer=llm_result.content,
+            answer=safe_answer,
             citations=citations,
             retrieved_count=len(included_hits),
             grounded=True,

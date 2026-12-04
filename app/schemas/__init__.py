@@ -15,12 +15,14 @@ from app.schemas.rag import (
     RAGQueryResponse,
     RAGStatsResponse,
 )
+from app.schemas.security import AuditLogListResponse, SecurityScanRequest, SecurityScanResponse
 from app.schemas.tools import ToolExecuteRequest, ToolListResponse
 from app.schemas.workflows import WorkflowGraphResponse, WorkflowRunRequest, WorkflowRunResponse
 
 __all__ = [
     "AgentGraphResponse",
     "AgentListResponse",
+    "AuditLogListResponse",
     "ChatRequest",
     "ChatResponse",
     "Citation",
@@ -35,6 +37,8 @@ __all__ = [
     "RAGStatsResponse",
     "ReadinessResponse",
     "RoutingMetadata",
+    "SecurityScanRequest",
+    "SecurityScanResponse",
     "ToolExecuteRequest",
     "ToolListResponse",
     "UsageMetadata",

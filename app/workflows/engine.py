@@ -13,6 +13,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.llm.gateway import LLMGateway
 from app.orchestrator.model_router import ModelRouter, RoutingContext, TaskType, classify_task_type
+from app.security.guardrails import GuardrailEngine, get_guardrail_engine
 from app.services.rag import build_rag_context
 from app.tools.base import Role, ToolContext
 from app.tools.registry import ToolRegistry
@@ -92,12 +93,14 @@ class WorkflowEngine:
         vector_store: BaseVectorStore,
         groundedness_threshold: float = 0.75,
         enable_checkpointing: bool = True,
+        guardrail_engine: GuardrailEngine | None = None,
     ) -> None:
         self.llm_gateway = llm_gateway
         self.model_router = model_router
         self.tool_registry = tool_registry
         self.retriever = HybridRetriever(vector_store=vector_store, embedder=embedder)
         self.reranker = LexicalCrossReranker()
+        self.guardrail_engine = guardrail_engine or get_guardrail_engine()
         self.groundedness_threshold = groundedness_threshold
         self.checkpointer = MemorySaver() if enable_checkpointing else None
         self.graph = self._build_graph()
@@ -415,6 +418,13 @@ class WorkflowEngine:
     ) -> WorkflowState:
         """Invoke the compiled LangGraph workflow and return final state with timing."""
         t0 = time.perf_counter()
+        self.guardrail_engine.validate_input(
+            task,
+            request_id=request_id,
+            user_id=user_id,
+            role=role,
+            tenant_id=tenant_id,
+        )
         initial_state: WorkflowState = {
             "request_id": request_id,
             "user_id": user_id,
@@ -432,6 +442,13 @@ class WorkflowEngine:
         config: RunnableConfig = {"configurable": {"thread_id": request_id}}
         raw_final = await self.graph.ainvoke(initial_state, config=config)
         final_state = cast(WorkflowState, dict(raw_final))
+        final_state["answer"] = self.guardrail_engine.sanitize_output(
+            final_state.get("answer", ""),
+            request_id=request_id,
+            user_id=user_id,
+            role=role,
+            tenant_id=tenant_id,
+        ).sanitized_text
         meta = dict(final_state.get("metadata", {}))
         meta["duration_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
         final_state["metadata"] = meta
