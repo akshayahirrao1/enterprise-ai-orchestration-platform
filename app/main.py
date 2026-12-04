@@ -14,6 +14,7 @@ from app.config.settings import Settings, get_settings
 from app.exceptions.handlers import setup_exception_handlers
 from app.routers.chat import router as chat_router
 from app.routers.health import router as health_router
+from app.routers.tools import router as tools_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("enterprise-ai-orchestrator")
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Mount Routers
     app.include_router(health_router)
     app.include_router(chat_router)
+    app.include_router(tools_router)
 
     return app
 

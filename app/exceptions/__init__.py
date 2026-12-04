@@ -4,6 +4,11 @@ from app.exceptions.handlers import (
     InvalidModelError,
     LLMProviderError,
     LLMTimeoutError,
+    ToolExecutionError,
+    ToolNotFoundError,
+    ToolPermissionError,
+    ToolTimeoutError,
+    ToolValidationError,
     setup_exception_handlers,
 )
 
@@ -13,5 +18,10 @@ __all__ = [
     "InvalidModelError",
     "LLMProviderError",
     "LLMTimeoutError",
+    "ToolExecutionError",
+    "ToolNotFoundError",
+    "ToolPermissionError",
+    "ToolTimeoutError",
+    "ToolValidationError",
     "setup_exception_handlers",
 ]

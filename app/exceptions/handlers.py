@@ -81,6 +81,61 @@ class InvalidModelError(AppBaseException):
         super().__init__(message, status_code=status.HTTP_400_BAD_REQUEST)
 
 
+class ToolNotFoundError(AppBaseException):
+    """Raised when a requested tool does not exist in the ToolRegistry."""
+
+    def __init__(self, tool_name: str):
+        super().__init__(
+            f"Tool '{tool_name}' is not registered.",
+            status_code=status.HTTP_404_NOT_FOUND,
+            details={"tool_name": tool_name},
+        )
+
+
+class ToolPermissionError(AppBaseException):
+    """Raised when a caller lacks RBAC permission to execute a tool."""
+
+    def __init__(self, tool_name: str, role: str):
+        super().__init__(
+            f"Role '{role}' is not authorized to execute tool '{tool_name}'.",
+            status_code=status.HTTP_403_FORBIDDEN,
+            details={"tool_name": tool_name, "role": role},
+        )
+
+
+class ToolValidationError(AppBaseException):
+    """Raised when tool input arguments or outputs fail schema validation."""
+
+    def __init__(self, tool_name: str, detail: str):
+        super().__init__(
+            f"Validation error for tool '{tool_name}': {detail}",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details={"tool_name": tool_name},
+        )
+
+
+class ToolTimeoutError(AppBaseException):
+    """Raised when a tool execution exceeds its configured timeout."""
+
+    def __init__(self, tool_name: str, timeout_seconds: float):
+        super().__init__(
+            f"Tool '{tool_name}' timed out after {timeout_seconds}s.",
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            details={"tool_name": tool_name, "timeout_seconds": timeout_seconds},
+        )
+
+
+class ToolExecutionError(AppBaseException):
+    """Raised when a tool fails during execution."""
+
+    def __init__(self, tool_name: str, detail: str):
+        super().__init__(
+            f"Tool '{tool_name}' failed: {detail}",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            details={"tool_name": tool_name},
+        )
+
+
 def setup_exception_handlers(app: FastAPI) -> None:
     """Register custom exception handlers with the FastAPI application."""
 
