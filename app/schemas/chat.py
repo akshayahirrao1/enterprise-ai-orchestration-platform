@@ -1,6 +1,8 @@
 """
-Chat request and response schemas for Phase 1 vertical slice.
+Chat request and response schemas.
 """
+
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -15,13 +17,27 @@ class ChatRequest(BaseModel):
     )
     model: str | None = Field(
         default=None,
-        description="Optional model identifier override. If omitted, default model is selected.",
+        description="Optional model identifier override. If omitted, ModelRouter selects one.",
         examples=["llama3.2:3b"],
     )
     provider: str | None = Field(
         default=None,
         description="Optional LLM provider override (e.g. ollama, openai, mock).",
         examples=["ollama"],
+    )
+    task_type: Literal["direct_chat", "rag_policy", "analysis", "research", "coding"] | None = (
+        Field(
+            default=None,
+            description="Optional task type hint for model routing.",
+        )
+    )
+    latency_sla: Literal["low", "normal", "relaxed"] = Field(
+        default="normal",
+        description="Latency sensitivity guiding fast vs strong model routing.",
+    )
+    required_capability: Literal["general", "reasoning", "coding", "tools"] = Field(
+        default="general",
+        description="Minimum model capability required to fulfill the task.",
     )
     temperature: float = Field(
         default=0.7,
@@ -51,6 +67,15 @@ class UsageMetadata(BaseModel):
     )
 
 
+class RoutingMetadata(BaseModel):
+    selected_model: str = Field(..., description="Model chosen by router or caller override")
+    selected_provider: str = Field(..., description="Provider chosen for execution")
+    tier: Literal["fast", "standard", "strong"] = Field(..., description="Selected model tier")
+    task_type: str = Field(..., description="Detected or provided task category")
+    complexity: Literal["low", "medium", "high"] = Field(..., description="Estimated complexity")
+    reason: str = Field(..., description="Human-readable rationale for the routing decision")
+
+
 class ChatResponse(BaseModel):
     response: str = Field(..., description="Generated text response from the model")
     model: str = Field(..., description="Model identifier that produced the response")
@@ -63,3 +88,6 @@ class ChatResponse(BaseModel):
         default=False, description="True if primary model/provider failed and fallback succeeded"
     )
     attempts: int = Field(default=1, description="Total inference attempts made across retries")
+    routing: RoutingMetadata | None = Field(
+        default=None, description="Model router decision metadata and rationale"
+    )

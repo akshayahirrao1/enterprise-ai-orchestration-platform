@@ -1,29 +1,68 @@
 """
-Chat Service orchestrating chat requests and interacting with the LLM Gateway.
+Chat Service orchestrating chat requests, model routing, and LLM Gateway execution.
 """
 
 from app.llm.base import BaseLLMClient
 from app.llm.gateway import LLMGateway
-from app.schemas.chat import ChatRequest, ChatResponse, UsageMetadata
+from app.orchestrator.model_router import ModelRouter, RoutingContext
+from app.schemas.chat import ChatRequest, ChatResponse, RoutingMetadata, UsageMetadata
 
 
 class ChatService:
     """
-    Coordinates chat completion requests, business rules, and LLM Gateway execution.
+    Coordinates chat completion requests, intelligent model routing, and LLM execution.
     """
 
-    def __init__(self, llm_client: LLMGateway | BaseLLMClient):
+    def __init__(
+        self,
+        llm_client: LLMGateway | BaseLLMClient,
+        model_router: ModelRouter | None = None,
+    ):
         self.llm_client = llm_client
+        self.model_router = model_router
 
     async def process_chat(self, request: ChatRequest, request_id: str) -> ChatResponse:
         """
-        Process a chat request through the LLM Gateway and return validated response.
+        Route the request to the optimal model, invoke the LLM Gateway, and return telemetry.
         """
+        selected_model = request.model
+        selected_provider = request.provider
+        routing_metadata: RoutingMetadata | None = None
+
+        if self.model_router is not None:
+            available_providers = (
+                set(self.llm_client.providers.keys())
+                if isinstance(self.llm_client, LLMGateway)
+                else {self.llm_client.provider_name}
+            )
+            ctx = RoutingContext(
+                prompt=request.prompt,
+                system_prompt=request.system_prompt,
+                task_type=request.task_type,
+                latency_sla=request.latency_sla,
+                required_capability=request.required_capability,
+                max_tokens=request.max_tokens,
+                explicit_model=request.model,
+                explicit_provider=request.provider,
+                available_providers=available_providers,
+            )
+            decision = self.model_router.route(ctx)
+            selected_model = decision.model_id
+            selected_provider = decision.provider
+            routing_metadata = RoutingMetadata(
+                selected_model=decision.model_id,
+                selected_provider=decision.provider,
+                tier=decision.tier,
+                task_type=decision.task_type,
+                complexity=decision.complexity,
+                reason=decision.reason,
+            )
+
         if isinstance(self.llm_client, LLMGateway):
             result = await self.llm_client.generate(
                 prompt=request.prompt,
-                model=request.model,
-                provider=request.provider,
+                model=selected_model,
+                provider=selected_provider,
                 system_prompt=request.system_prompt,
                 temperature=request.temperature,
                 max_tokens=request.max_tokens,
@@ -32,7 +71,7 @@ class ChatService:
         else:
             result = await self.llm_client.generate(
                 prompt=request.prompt,
-                model=request.model,
+                model=selected_model,
                 system_prompt=request.system_prompt,
                 temperature=request.temperature,
                 max_tokens=request.max_tokens,
@@ -55,4 +94,5 @@ class ChatService:
             request_id=request_id,
             fallback_used=result.fallback_used,
             attempts=result.attempts,
+            routing=routing_metadata,
         )
