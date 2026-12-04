@@ -1,0 +1,32 @@
+[
+  {
+    "doc_id": "hr-parental-2026",
+    "source": "policies/hr_parental_leave_2026.md",
+    "title": "2026 Enterprise Parental & Sick Leave Policy",
+    "content": "# 2026 Enterprise Parental & Sick Leave Policy\n\n## Maternity Leave\nEligible full-time employees receive 16 weeks of 100% paid maternity leave following childbirth or adoption. Leave may begin up to 2 weeks prior to the expected delivery date.\n\n## Paternity and Partner Leave\nEligible fathers and secondary caregivers receive 8 weeks of fully paid paternity leave, which can be taken continuously or split across two blocks within 12 months of birth or adoption.\n\n## Sick and Wellness Days\nEvery permanent employee receives 12 paid sick days annually and 3 wellness days per calendar year. Unused sick days do not roll over."
+  },
+  {
+    "doc_id": "sec-api-governance",
+    "source": "policies/security_governance.md",
+    "title": "Enterprise Security & API Key Governance",
+    "content": "# Enterprise Security & API Key Governance\n\n## Secret Management\nProduction deployments must never use default placeholder secrets. All SECRET_KEY values must be at least 32 characters long and injected at runtime via environment variables or a secret manager.\n\n## PII Redaction\nPersonally Identifiable Information such as credit card numbers, SSNs, and raw API tokens must be masked or redacted before writing application logs or forwarding prompts to external cloud LLMs.\n\n## RBAC Enforcement\nAuthorization must be enforced strictly in backend code rather than relying on LLM instructions. Only ADMIN and ENGINEER roles may execute SQL database query tools."
+  },
+  {
+    "doc_id": "sla-platform-ops",
+    "source": "operations/platform_sla.md",
+    "title": "AI Orchestrator Platform SLA & Incident Response",
+    "content": "# AI Orchestrator Platform SLA & Incident Response\n\n## Availability Target\nThe Enterprise AI Orchestrator API guarantees 99.9% monthly uptime for synchronous chat and RAG endpoints, with a P95 latency target under 500ms for cached queries.\n\n## Incident Escalation\nSeverity-1 incidents affecting production availability require triage acknowledgment within 15 minutes and executive status updates every 60 minutes until resolved.\n\n## Self-Healing Retries\nRAG groundedness verification failures trigger bounded query reformulation up to MAX_RETRIES = 2 before degrading gracefully."
+  },
+  {
+    "doc_id": "arch-data-stores",
+    "source": "architecture/data_stores_adr.md",
+    "title": "Architecture Decisions: Qdrant, PostgreSQL, Redis, RabbitMQ",
+    "content": "# Architecture Decisions: Data Stores\n\n## Vector Search (Qdrant)\nQdrant is selected over pgvector for its Rust HNSW performance, native dense-sparse hybrid search, and payload-level filtering that prevents vector workloads from competing with transactional OLTP queries.\n\n## Relational Audit Store (PostgreSQL)\nPostgreSQL with asyncpg and Alembic migrations stores ACID-compliant user records, execution histories, tool audit trails, and JSONB telemetry payloads.\n\n## Caching and Queues (Redis & RabbitMQ)\nRedis handles sub-millisecond response caching with a 300-second default TTL and sliding-window rate limiting. RabbitMQ handles durable asynchronous background jobs with consumer prefetch and Dead-Letter Exchanges (DLX)."
+  },
+  {
+    "doc_id": "eng-rag-pipeline",
+    "source": "engineering/rag_retrieval_guide.md",
+    "title": "Hybrid RAG & Reranking Engineering Guide",
+    "content": "# Hybrid RAG & Reranking Engineering Guide\n\n## Reciprocal Rank Fusion\nDense vector similarity and sparse Okapi BM25 lexical scores are merged using Reciprocal Rank Fusion (RRF) with constant k = 60 to balance semantic recall and exact keyword matching.\n\n## Cross-Feature Reranking\nCandidate chunks are rescored by query term coverage, ordered bigram proximity, and section header overlap before building numbered citation blocks [1], [2].\n\n## Groundedness Threshold\nDraft answers scoring below the 0.75 groundedness threshold are rejected rather than shown to users."
+  }
+]

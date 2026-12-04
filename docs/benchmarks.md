@@ -43,8 +43,33 @@ In production:
 
 ---
 
-## 2. RAG Benchmarks (Phase 7 — Pending)
-- Recall@5, Recall@10, MRR, nDCG, Groundedness, Citation Accuracy: *Pending Phase 6 & 7*.
+## 2. RAG Baseline Evaluation (Phase 7)
+
+**Runner**: [`evaluation/runners/rag_eval_runner.py`](../evaluation/runners/rag_eval_runner.py)  
+**Dataset**: [`evaluation/datasets/enterprise_rag_eval.json`](../evaluation/datasets/enterprise_rag_eval.json) (12 enterprise QA items across 5 documents, 15 indexed chunks)  
+**Command**:
+```powershell
+$env:PYTHONPATH="."; .\.venv\Scripts\python.exe -u -m evaluation.runners.rag_eval_runner --llm ollama --model llama3.2:latest
+```
+
+### Retrieval Ablation Results (`top_k=5`)
+
+| Retrieval Strategy | Recall@3 | Recall@5 | MRR | nDCG@5 |
+|---|---|---|---|---|
+| `dense_only` | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| `sparse_bm25` | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| `hybrid_no_rerank` | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| `hybrid_plus_rerank` | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+
+### End-to-End RAG Generation Baseline (`llama3.2:latest`, `hybrid + rerank`, `top_k=4`)
+
+| Metric | Measured Baseline | Notes |
+|---|---|---|
+| **Mean Groundedness** | **0.9329** | Scored by `DeterministicHeuristicJudge` |
+| **Mean Answer Relevance** | **0.8399** | Keyword + expected answer + query alignment |
+| **Mean Citation Correctness** | **0.8500** | Inline `[n]` precision + source recall |
+| **Pass Rate (`groundedness >= 0.75`)** | **83.3% (10/12)** | `eval-08` (0.7143) & `eval-11` (0.5000) flagged for Phase 10 self-healing |
+| **Mean Latency / P95 Latency** | **5,742.64 ms / 6,673.91 ms** | Live local Ollama inference |
 
 ## 3. Caching Benchmarks (Phase 15 — Pending)
 - Without cache vs with Redis cache (latency, hit rate, throughput): *Pending Phase 15*.

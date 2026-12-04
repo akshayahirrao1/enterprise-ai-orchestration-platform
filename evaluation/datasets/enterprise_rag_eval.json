@@ -1,0 +1,98 @@
+[
+  {
+    "id": "eval-01",
+    "category": "hr_policy",
+    "question": "How many weeks of paid maternity leave does the 2026 policy provide?",
+    "expected_answer": "Eligible full-time employees receive 16 weeks of 100% paid maternity leave under the 2026 policy.",
+    "expected_sources": ["policies/hr_parental_leave_2026.md"],
+    "evidence_keywords": ["16", "weeks", "maternity"]
+  },
+  {
+    "id": "eval-02",
+    "category": "hr_policy",
+    "question": "How many weeks of paid paternity leave do fathers and secondary caregivers get?",
+    "expected_answer": "Eligible fathers and secondary caregivers receive 8 weeks of fully paid paternity leave, usable continuously or in two blocks within 12 months.",
+    "expected_sources": ["policies/hr_parental_leave_2026.md"],
+    "evidence_keywords": ["8", "weeks", "paternity"]
+  },
+  {
+    "id": "eval-03",
+    "category": "hr_policy",
+    "question": "How many paid sick days and wellness days are granted per year?",
+    "expected_answer": "Permanent employees receive 12 paid sick days and 3 wellness days per calendar year, and unused sick days do not roll over.",
+    "expected_sources": ["policies/hr_parental_leave_2026.md"],
+    "evidence_keywords": ["12", "sick", "3", "wellness"]
+  },
+  {
+    "id": "eval-04",
+    "category": "security",
+    "question": "What is the minimum character length for SECRET_KEY in production deployments?",
+    "expected_answer": "Production SECRET_KEY values must be at least 32 characters long and injected at runtime rather than using placeholder defaults.",
+    "expected_sources": ["policies/security_governance.md"],
+    "evidence_keywords": ["32", "secret_key", "runtime"]
+  },
+  {
+    "id": "eval-05",
+    "category": "security",
+    "question": "Which RBAC roles are allowed to execute SQL database query tools?",
+    "expected_answer": "Only ADMIN and ENGINEER roles may execute SQL database query tools, enforced strictly in backend code.",
+    "expected_sources": ["policies/security_governance.md"],
+    "evidence_keywords": ["admin", "engineer", "backend"]
+  },
+  {
+    "id": "eval-06",
+    "category": "security",
+    "question": "What must happen to PII such as credit card numbers before logging?",
+    "expected_answer": "Personally Identifiable Information like credit cards, SSNs, and API tokens must be masked or redacted before logging or external LLM forwarding.",
+    "expected_sources": ["policies/security_governance.md"],
+    "evidence_keywords": ["masked", "redacted", "logging"]
+  },
+  {
+    "id": "eval-07",
+    "category": "sla",
+    "question": "What is the monthly uptime SLA target and Severity-1 acknowledgment time?",
+    "expected_answer": "The platform guarantees 99.9% monthly uptime, and Severity-1 incidents require triage acknowledgment within 15 minutes.",
+    "expected_sources": ["operations/platform_sla.md"],
+    "evidence_keywords": ["99.9%", "15", "minutes"]
+  },
+  {
+    "id": "eval-08",
+    "category": "sla",
+    "question": "What is the maximum number of self-healing query reformulation retries?",
+    "expected_answer": "Self-healing RAG retries are bounded to MAX_RETRIES = 2 before graceful degradation.",
+    "expected_sources": ["operations/platform_sla.md"],
+    "evidence_keywords": ["2", "max_retries", "gracefully"]
+  },
+  {
+    "id": "eval-09",
+    "category": "architecture",
+    "question": "Why was Qdrant selected instead of pgvector for vector search?",
+    "expected_answer": "Qdrant was chosen for its Rust HNSW performance, native dense-sparse hybrid search, and payload filtering without competing with OLTP queries.",
+    "expected_sources": ["architecture/data_stores_adr.md"],
+    "evidence_keywords": ["qdrant", "rust", "hybrid", "oltp"]
+  },
+  {
+    "id": "eval-10",
+    "category": "architecture",
+    "question": "What is the default TTL for Redis response caching and why is RabbitMQ used?",
+    "expected_answer": "Redis uses a 300-second default TTL for caching and sliding-window rate limits, while RabbitMQ handles durable asynchronous jobs with Dead-Letter Exchanges.",
+    "expected_sources": ["architecture/data_stores_adr.md"],
+    "evidence_keywords": ["300", "redis", "rabbitmq", "dead-letter"]
+  },
+  {
+    "id": "eval-11",
+    "category": "architecture",
+    "question": "What constant k is used in Reciprocal Rank Fusion and what does the reranker score?",
+    "expected_answer": "Reciprocal Rank Fusion uses k = 60, and the reranker scores query term coverage, ordered bigram proximity, and header overlap.",
+    "expected_sources": ["engineering/rag_retrieval_guide.md"],
+    "evidence_keywords": ["60", "rrf", "bigram"]
+  },
+  {
+    "id": "eval-12",
+    "category": "architecture",
+    "question": "What groundedness threshold must draft answers meet before reaching users?",
+    "expected_answer": "Draft answers must meet or exceed the 0.75 groundedness threshold.",
+    "expected_sources": ["engineering/rag_retrieval_guide.md"],
+    "evidence_keywords": ["0.75", "groundedness", "threshold"]
+  }
+]
