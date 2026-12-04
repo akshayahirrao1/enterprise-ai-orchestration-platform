@@ -10,6 +10,7 @@ from app.schemas.rag import (
     RAGStatsResponse,
 )
 from app.schemas.tools import ToolExecuteRequest, ToolListResponse
+from app.schemas.workflows import WorkflowGraphResponse, WorkflowRunRequest, WorkflowRunResponse
 
 __all__ = [
     "ChatRequest",
@@ -27,4 +28,7 @@ __all__ = [
     "ToolExecuteRequest",
     "ToolListResponse",
     "UsageMetadata",
+    "WorkflowGraphResponse",
+    "WorkflowRunRequest",
+    "WorkflowRunResponse",
 ]
