@@ -6,7 +6,7 @@ import math
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -190,7 +190,8 @@ class QdrantRESTVectorStore(BaseVectorStore):
 
     @staticmethod
     def _payload_to_chunk(payload: dict[str, Any]) -> DocumentChunk:
-        roles = tuple(payload.get("allowed_roles", ["USER"]))
+        raw_roles = cast(list[Role], payload.get("allowed_roles", ["USER"]))
+        roles: tuple[Role, ...] = tuple(raw_roles)
         return DocumentChunk(
             chunk_id=str(payload["chunk_id"]),
             text=str(payload["text"]),
@@ -203,7 +204,7 @@ class QdrantRESTVectorStore(BaseVectorStore):
                 char_start=int(payload["char_start"]),
                 char_end=int(payload["char_end"]),
                 tenant_id=str(payload["tenant_id"]),
-                allowed_roles=roles,  # type: ignore[arg-type]
+                allowed_roles=roles,
                 content_hash=str(payload["content_hash"]),
             ),
         )

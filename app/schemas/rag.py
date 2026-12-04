@@ -10,6 +10,10 @@ from app.schemas.chat import RoutingMetadata, UsageMetadata
 from app.tools.base import Role
 
 
+def _default_allowed_roles() -> list[Role]:
+    return ["ADMIN", "ENGINEER", "USER", "READ_ONLY"]
+
+
 class DocumentInput(BaseModel):
     doc_id: str | None = Field(
         default=None, description="Optional stable document identifier (auto-derived if omitted)"
@@ -19,7 +23,7 @@ class DocumentInput(BaseModel):
     title: str | None = Field(default=None, description="Optional human-readable document title")
     tenant_id: str = Field(default="default", description="Tenant isolation identifier")
     allowed_roles: list[Role] = Field(
-        default_factory=lambda: ["ADMIN", "ENGINEER", "USER", "READ_ONLY"],
+        default_factory=_default_allowed_roles,
         description="Roles authorized to retrieve chunks from this document",
     )
 

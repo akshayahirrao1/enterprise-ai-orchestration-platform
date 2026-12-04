@@ -5,15 +5,16 @@ workflow routing, direct/RAG/tool execution, and critic verification.
 
 import re
 import time
-from typing import Any
+from typing import Any, cast
 
+from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from app.llm.gateway import LLMGateway
-from app.orchestrator.model_router import ModelRouter, RoutingContext, classify_task_type
+from app.orchestrator.model_router import ModelRouter, RoutingContext, TaskType, classify_task_type
 from app.services.rag import build_rag_context
-from app.tools.base import ToolContext
+from app.tools.base import Role, ToolContext
 from app.tools.registry import ToolRegistry
 from app.vector.embeddings import BaseEmbedder
 from app.vector.hybrid import HybridRetriever
@@ -149,7 +150,7 @@ class WorkflowEngine:
         decision = self.model_router.route(
             RoutingContext(
                 prompt=task,
-                task_type=None if task_type == "tool_assisted" else task_type,  # type: ignore[arg-type]
+                task_type=None if task_type == "tool_assisted" else cast(TaskType, task_type),
                 required_capability="tools" if task_type == "tool_assisted" else "general",
                 available_providers=set(self.llm_gateway.providers.keys()),
             )
@@ -204,7 +205,7 @@ class WorkflowEngine:
 
     async def _execute_rag_node(self, state: WorkflowState) -> dict[str, Any]:
         task = state.get("task", "")
-        role = state.get("role", "USER")
+        role = cast(Role, state.get("role", "USER"))
         tenant_id = state.get("tenant_id", "default")
         errors = list(state.get("errors", []))
 
@@ -272,7 +273,7 @@ class WorkflowEngine:
         task = state.get("task", "")
         ctx = ToolContext(
             user_id=state.get("user_id", "anonymous"),
-            role=state.get("role", "USER"),
+            role=cast(Role, state.get("role", "USER")),
             request_id=state.get("request_id", "no-req-id"),
         )
         tool_results: list[dict[str, Any]] = []
@@ -336,6 +337,7 @@ class WorkflowEngine:
         errors = state.get("errors", [])
         retry_count = state.get("retry_count", 0)
         max_retries = state.get("max_retries", 0)
+        critic_result: dict[str, Any]
 
         if errors:
             critic_result = {"verdict": "FAIL", "score": 0.0, "reason": "; ".join(errors)}
@@ -407,7 +409,7 @@ class WorkflowEngine:
         task: str,
         request_id: str,
         user_id: str = "anonymous",
-        role: str = "USER",
+        role: Role = "USER",
         tenant_id: str = "default",
         max_retries: int = 1,
     ) -> WorkflowState:
@@ -416,7 +418,7 @@ class WorkflowEngine:
         initial_state: WorkflowState = {
             "request_id": request_id,
             "user_id": user_id,
-            "role": role,  # type: ignore[typeddict-item]
+            "role": role,
             "tenant_id": tenant_id,
             "task": task,
             "messages": [],
@@ -427,8 +429,9 @@ class WorkflowEngine:
             "max_retries": max(0, max_retries),
             "metadata": {"executed_nodes": []},
         }
-        config = {"configurable": {"thread_id": request_id}}
-        final_state: WorkflowState = await self.graph.ainvoke(initial_state, config=config)
+        config: RunnableConfig = {"configurable": {"thread_id": request_id}}
+        raw_final = await self.graph.ainvoke(initial_state, config=config)
+        final_state = cast(WorkflowState, dict(raw_final))
         meta = dict(final_state.get("metadata", {}))
         meta["duration_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
         final_state["metadata"] = meta

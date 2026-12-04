@@ -19,7 +19,7 @@ from app.schemas.rag import (
     RAGStatsResponse,
 )
 from app.tools.base import Role
-from app.vector.chunking import chunk_document
+from app.vector.chunking import DocumentChunk, chunk_document
 from app.vector.embeddings import BaseEmbedder, DeterministicHashEmbedder, OllamaEmbedder
 from app.vector.hybrid import HybridRetriever
 from app.vector.ingestion import parse_document
@@ -126,7 +126,7 @@ class RAGService:
             else self.default_chunk_overlap
         )
 
-        all_chunks = []
+        all_chunks: list[DocumentChunk] = []
         doc_ids: list[str] = []
 
         for doc in request.documents:

@@ -94,7 +94,7 @@ class OllamaEmbedder(BaseEmbedder):
             )
             response.raise_for_status()
             data = response.json()
-            embeddings = data.get("embeddings", [])
+            embeddings: list[list[float]] = data.get("embeddings", [])
             if embeddings:
                 self.dimension = len(embeddings[0])
             return [_l2_normalize([float(x) for x in vec]) for vec in embeddings]
