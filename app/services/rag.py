@@ -8,6 +8,8 @@ from functools import lru_cache
 
 from app.config.settings import Settings, get_settings
 from app.llm.gateway import LLMGateway
+from app.observability.metrics import get_metrics_registry
+from app.observability.tracing import get_tracer
 from app.orchestrator.model_router import ModelRouter, RoutingContext
 from app.schemas.chat import RoutingMetadata, UsageMetadata
 from app.schemas.rag import (
@@ -172,6 +174,33 @@ class RAGService:
         request_id: str,
     ) -> RAGQueryResponse:
         """Retrieve, rerank, assemble grounded context, generate answer, and attach citations."""
+        with get_tracer().start_span(
+            "rag.query",
+            attributes={
+                "retrieval_mode": request.retrieval_mode,
+                "tenant_id": request.tenant_id,
+                "role": role,
+            },
+        ) as span:
+            response = await self._execute_query(request=request, role=role, request_id=request_id)
+            span.set_attribute("grounded", response.grounded)
+            span.set_attribute("retrieved_count", response.retrieved_count)
+            get_metrics_registry().inc(
+                "rag_retrievals_total",
+                labels={
+                    "mode": request.retrieval_mode,
+                    "grounded": str(response.grounded).lower(),
+                    "role": role,
+                },
+            )
+            return response
+
+    async def _execute_query(
+        self,
+        request: RAGQueryRequest,
+        role: Role,
+        request_id: str,
+    ) -> RAGQueryResponse:
         self.guardrail_engine.validate_input(
             request.query,
             request_id=request_id,

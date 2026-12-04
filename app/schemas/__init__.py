@@ -6,6 +6,11 @@ from app.schemas.agents import (
 )
 from app.schemas.chat import ChatRequest, ChatResponse, RoutingMetadata, UsageMetadata
 from app.schemas.health import HealthResponse, ReadinessResponse
+from app.schemas.observability import (
+    MetricsSnapshotResponse,
+    TraceDetailResponse,
+    TraceListResponse,
+)
 from app.schemas.rag import (
     Citation,
     DocumentInput,
@@ -30,6 +35,7 @@ __all__ = [
     "HealthResponse",
     "IngestRequest",
     "IngestResponse",
+    "MetricsSnapshotResponse",
     "MultiAgentRunRequest",
     "MultiAgentRunResponse",
     "RAGQueryRequest",
@@ -41,6 +47,8 @@ __all__ = [
     "SecurityScanResponse",
     "ToolExecuteRequest",
     "ToolListResponse",
+    "TraceDetailResponse",
+    "TraceListResponse",
     "UsageMetadata",
     "WorkflowGraphResponse",
     "WorkflowRunRequest",

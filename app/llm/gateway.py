@@ -14,6 +14,8 @@ from app.exceptions.handlers import (
     LLMTimeoutError,
 )
 from app.llm.base import BaseLLMClient, LLMResult
+from app.observability.metrics import get_metrics_registry
+from app.observability.tracing import get_tracer
 
 logger = logging.getLogger("enterprise-ai-orchestrator.gateway")
 
@@ -92,6 +94,24 @@ class LLMGateway:
 
         raise LLMProviderError("Unexpected retry loop termination.")  # pragma: no cover
 
+    @staticmethod
+    def _record_success_telemetry(result: LLMResult) -> None:
+        metrics = get_metrics_registry()
+        lbls = {"provider": result.provider, "model": result.model}
+        metrics.inc("llm_requests_total", labels={**lbls, "status": "success"})
+        metrics.inc(
+            "llm_tokens_total", value=result.prompt_tokens, labels={**lbls, "token_type": "prompt"}
+        )
+        metrics.inc(
+            "llm_tokens_total",
+            value=result.completion_tokens,
+            labels={**lbls, "token_type": "completion"},
+        )
+        metrics.inc("llm_estimated_cost_usd_total", value=result.estimated_cost_usd, labels=lbls)
+        metrics.observe("llm_latency_ms", value=result.duration_ms, labels=lbls)
+        if result.fallback_used:
+            metrics.inc("llm_fallback_total", labels=lbls)
+
     async def generate(
         self,
         prompt: str,
@@ -116,90 +136,127 @@ class LLMGateway:
         attempt_history: list[dict[str, Any]] = []
         attempt_counter = [0]
 
-        try:
-            result = await self._invoke_with_retries(
-                client=primary_client,
-                prompt=prompt,
-                model=model,
-                system_prompt=system_prompt,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                request_id=request_id,
-                attempt_counter=attempt_counter,
-            )
-            result.attempts = attempt_counter[0]
-            result.fallback_used = False
-            result.request_id = request_id
-            return result
-        except InvalidModelError:
-            raise
-        except (LLMTimeoutError, LLMProviderError) as primary_exc:
-            attempt_history.append(
-                {
-                    "provider": target_provider,
-                    "model": model,
-                    "error": primary_exc.__class__.__name__,
-                    "detail": primary_exc.message,
-                }
-            )
-            logger.warning(
-                f"[{request_id or 'no-req-id'}] Primary provider '{target_provider}' failed: "
-                f"{primary_exc.message}"
-            )
-
-            # Determine if a fallback target is configured and distinct from failed primary
-            has_fallback_provider = (
-                self.fallback_provider is not None
-                and self.fallback_provider in self.providers
-                and (
-                    self.fallback_provider != target_provider
-                    or (self.fallback_model is not None and self.fallback_model != model)
-                )
-            )
-            if not has_fallback_provider:
-                raise
-
-            fb_provider = self.fallback_provider
-            assert fb_provider is not None
-            fb_client = self.providers[fb_provider]
-            fb_model = self.fallback_model
-
-            logger.info(
-                f"[{request_id or 'no-req-id'}] Failing over to provider='{fb_provider}', "
-                f"model='{fb_model or 'default'}'"
-            )
-
+        with get_tracer().start_span(
+            "llm.generate",
+            kind="client",
+            attributes={"provider": target_provider, "model": model or "default"},
+        ) as span:
             try:
-                fb_result = await self._invoke_with_retries(
-                    client=fb_client,
+                result = await self._invoke_with_retries(
+                    client=primary_client,
                     prompt=prompt,
-                    model=fb_model,
+                    model=model,
                     system_prompt=system_prompt,
                     temperature=temperature,
                     max_tokens=max_tokens,
                     request_id=request_id,
                     attempt_counter=attempt_counter,
                 )
-                fb_result.attempts = attempt_counter[0]
-                fb_result.fallback_used = True
-                fb_result.request_id = request_id
-                return fb_result
-            except (LLMTimeoutError, LLMProviderError, InvalidModelError) as fb_exc:
+                result.attempts = attempt_counter[0]
+                result.fallback_used = False
+                result.request_id = request_id
+                span.set_attribute("provider", result.provider)
+                span.set_attribute("model", result.model)
+                span.set_attribute("fallback_used", False)
+                self._record_success_telemetry(result)
+                return result
+            except InvalidModelError:
+                get_metrics_registry().inc(
+                    "llm_requests_total",
+                    labels={
+                        "provider": target_provider,
+                        "model": model or "default",
+                        "status": "invalid",
+                    },
+                )
+                raise
+            except (LLMTimeoutError, LLMProviderError) as primary_exc:
                 attempt_history.append(
                     {
-                        "provider": fb_provider,
-                        "model": fb_model,
-                        "error": fb_exc.__class__.__name__,
-                        "detail": str(fb_exc),
+                        "provider": target_provider,
+                        "model": model,
+                        "error": primary_exc.__class__.__name__,
+                        "detail": primary_exc.message,
                     }
                 )
-                raise AllProvidersFailedError(
-                    message=(
-                        f"Primary provider '{target_provider}' and fallback '{fb_provider}' "
-                        f"both failed."
-                    ),
-                    attempts=attempt_history,
-                ) from fb_exc
+                logger.warning(
+                    f"[{request_id or 'no-req-id'}] Primary provider '{target_provider}' failed: "
+                    f"{primary_exc.message}"
+                )
+
+                # Determine if a fallback target is configured and distinct from failed primary
+                has_fallback_provider = (
+                    self.fallback_provider is not None
+                    and self.fallback_provider in self.providers
+                    and (
+                        self.fallback_provider != target_provider
+                        or (self.fallback_model is not None and self.fallback_model != model)
+                    )
+                )
+                if not has_fallback_provider:
+                    get_metrics_registry().inc(
+                        "llm_requests_total",
+                        labels={
+                            "provider": target_provider,
+                            "model": model or "default",
+                            "status": "error",
+                        },
+                    )
+                    raise
+
+                fb_provider = self.fallback_provider
+                assert fb_provider is not None
+                fb_client = self.providers[fb_provider]
+                fb_model = self.fallback_model
+
+                logger.info(
+                    f"[{request_id or 'no-req-id'}] Failing over to provider='{fb_provider}', "
+                    f"model='{fb_model or 'default'}'"
+                )
+
+                try:
+                    fb_result = await self._invoke_with_retries(
+                        client=fb_client,
+                        prompt=prompt,
+                        model=fb_model,
+                        system_prompt=system_prompt,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                        request_id=request_id,
+                        attempt_counter=attempt_counter,
+                    )
+                    fb_result.attempts = attempt_counter[0]
+                    fb_result.fallback_used = True
+                    fb_result.request_id = request_id
+                    span.set_attribute("provider", fb_result.provider)
+                    span.set_attribute("model", fb_result.model)
+                    span.set_attribute("fallback_used", True)
+                    self._record_success_telemetry(fb_result)
+                    return fb_result
+                except (LLMTimeoutError, LLMProviderError, InvalidModelError) as fb_exc:
+                    attempt_history.append(
+                        {
+                            "provider": fb_provider,
+                            "model": fb_model,
+                            "error": fb_exc.__class__.__name__,
+                            "detail": str(fb_exc),
+                        }
+                    )
+                    get_metrics_registry().inc(
+                        "llm_requests_total",
+                        labels={
+                            "provider": fb_provider,
+                            "model": fb_model or "default",
+                            "status": "error",
+                        },
+                    )
+                    raise AllProvidersFailedError(
+                        message=(
+                            f"Primary provider '{target_provider}' and fallback '{fb_provider}' "
+                            f"both failed."
+                        ),
+                        attempts=attempt_history,
+                    ) from fb_exc
 
     async def health_check(self) -> bool:
         """Return True if the default provider (or fallback) is healthy."""

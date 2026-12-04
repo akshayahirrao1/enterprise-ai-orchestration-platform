@@ -52,6 +52,10 @@ class Settings(BaseSettings):
         alias="ALLOWED_ORIGINS",
     )
 
+    # --- Observability & Telemetry ---
+    enable_json_logging: bool = Field(default=False, alias="ENABLE_JSON_LOGGING")
+    enable_metrics: bool = Field(default=True, alias="ENABLE_METRICS")
+
     # --- LLM Gateway & Providers ---
     default_llm_provider: Literal["ollama", "openai", "mock"] = Field(
         default="mock", alias="DEFAULT_LLM_PROVIDER"

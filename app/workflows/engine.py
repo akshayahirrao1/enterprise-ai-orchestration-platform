@@ -12,6 +12,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from app.llm.gateway import LLMGateway
+from app.observability.tracing import get_tracer
 from app.orchestrator.model_router import ModelRouter, RoutingContext, TaskType, classify_task_type
 from app.security.guardrails import GuardrailEngine, get_guardrail_engine
 from app.services.rag import build_rag_context
@@ -440,8 +441,13 @@ class WorkflowEngine:
             "metadata": {"executed_nodes": []},
         }
         config: RunnableConfig = {"configurable": {"thread_id": request_id}}
-        raw_final = await self.graph.ainvoke(initial_state, config=config)
-        final_state = cast(WorkflowState, dict(raw_final))
+        with get_tracer().start_span(
+            "workflow.run",
+            attributes={"role": role, "tenant_id": tenant_id, "request_id": request_id},
+        ) as span:
+            raw_final = await self.graph.ainvoke(initial_state, config=config)
+            final_state = cast(WorkflowState, dict(raw_final))
+            span.set_attribute("selected_workflow", final_state.get("selected_workflow", "unknown"))
         final_state["answer"] = self.guardrail_engine.sanitize_output(
             final_state.get("answer", ""),
             request_id=request_id,

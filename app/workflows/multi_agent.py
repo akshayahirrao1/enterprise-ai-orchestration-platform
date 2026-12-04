@@ -20,6 +20,7 @@ from app.agents.critic import CriticAgent
 from app.agents.finalizer import FinalizerAgent
 from app.agents.research import ResearchAgent
 from app.agents.retrieval import RetrievalAgent
+from app.observability.tracing import get_tracer
 from app.security.guardrails import GuardrailEngine, get_guardrail_engine
 from app.tools.base import Role
 from app.workflows.state import WorkflowState
@@ -138,8 +139,15 @@ class MultiAgentOrchestrator:
             "metadata": {"executed_nodes": []},
         }
         config: RunnableConfig = {"configurable": {"thread_id": request_id}}
-        raw_final = await self.graph.ainvoke(initial_state, config=config)
-        final_state = cast(WorkflowState, dict(raw_final))
+        with get_tracer().start_span(
+            "multi_agent.run",
+            attributes={"role": role, "tenant_id": tenant_id, "request_id": request_id},
+        ) as span:
+            raw_final = await self.graph.ainvoke(initial_state, config=config)
+            final_state = cast(WorkflowState, dict(raw_final))
+            span.set_attribute(
+                "verified", bool(final_state.get("metadata", {}).get("verified", False))
+            )
         final_state["answer"] = self.guardrail_engine.sanitize_output(
             final_state.get("answer", ""),
             request_id=request_id,
