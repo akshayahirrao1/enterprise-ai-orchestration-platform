@@ -1,4 +1,5 @@
 from app.exceptions.handlers import (
+    AllProvidersFailedError,
     AppBaseException,
     InvalidModelError,
     LLMProviderError,
@@ -7,9 +8,10 @@ from app.exceptions.handlers import (
 )
 
 __all__ = [
+    "AllProvidersFailedError",
     "AppBaseException",
+    "InvalidModelError",
     "LLMProviderError",
     "LLMTimeoutError",
-    "InvalidModelError",
     "setup_exception_handlers",
 ]

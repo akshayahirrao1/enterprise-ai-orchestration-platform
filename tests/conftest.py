@@ -20,6 +20,7 @@ def test_settings() -> Settings:
         DEBUG=True,
         DEFAULT_LLM_PROVIDER="mock",
         DEFAULT_MODEL="test-model",
+        LLM_RETRY_BASE_WAIT_SECONDS=0.0,
     )
 
 

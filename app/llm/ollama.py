@@ -7,14 +7,15 @@ from typing import Any
 
 import httpx
 
-from app.exceptions.handlers import LLMProviderError, LLMTimeoutError
-from app.llm.base import BaseLLMClient, LLMResult
+from app.llm.base import BaseLLMClient, LLMResult, raise_mapped_httpx_error
 
 
 class OllamaClient(BaseLLMClient):
     """
     Adapter for Ollama local inference server.
     """
+
+    provider_name: str = "ollama"
 
     def __init__(
         self,
@@ -33,6 +34,7 @@ class OllamaClient(BaseLLMClient):
         system_prompt: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
+        request_id: str | None = None,
     ) -> LLMResult:
         resolved_model = model or self.default_model
         payload: dict[str, Any] = {
@@ -47,41 +49,45 @@ class OllamaClient(BaseLLMClient):
         if system_prompt:
             payload["system"] = system_prompt
 
+        headers: dict[str, str] = {}
+        if request_id:
+            headers["X-Request-ID"] = request_id
+
         start_time = time.perf_counter()
 
         try:
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
-                response = await client.post(f"{self.base_url}/api/generate", json=payload)
+                response = await client.post(
+                    f"{self.base_url}/api/generate",
+                    json=payload,
+                    headers=headers,
+                )
                 response.raise_for_status()
                 data = response.json()
-        except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(
-                f"Ollama request timed out after {self.timeout_seconds}s"
-            ) from exc
-        except httpx.ConnectError as exc:
-            raise LLMProviderError(f"Failed to connect to Ollama at {self.base_url}") from exc
-        except httpx.HTTPStatusError as exc:
-            raise LLMProviderError(
-                f"Ollama API returned error {exc.response.status_code}: {exc.response.text}"
-            ) from exc
         except Exception as exc:
-            raise LLMProviderError(
-                f"Unexpected error communicating with Ollama: {str(exc)}"
-            ) from exc
+            raise_mapped_httpx_error(
+                exc=exc,
+                provider=self.provider_name,
+                model=resolved_model,
+                endpoint_desc=self.base_url,
+                timeout_seconds=self.timeout_seconds,
+            )
 
         duration_ms = (time.perf_counter() - start_time) * 1000.0
 
-        content = data.get("response", "")
-        prompt_tokens = data.get("prompt_eval_count", max(1, len(prompt) // 4))
-        completion_tokens = data.get("eval_count", max(1, len(content) // 4))
+        content = str(data.get("response", ""))
+        prompt_tokens = int(data.get("prompt_eval_count", max(1, len(prompt) // 4)))
+        completion_tokens = int(data.get("eval_count", max(1, len(content) // 4)))
 
         return LLMResult(
             content=content,
             model=resolved_model,
-            provider="ollama",
+            provider=self.provider_name,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             duration_ms=round(duration_ms, 2),
+            estimated_cost_usd=0.0,
+            request_id=request_id,
         )
 
     async def health_check(self) -> bool:

@@ -18,6 +18,11 @@ class ChatRequest(BaseModel):
         description="Optional model identifier override. If omitted, default model is selected.",
         examples=["llama3.2:3b"],
     )
+    provider: str | None = Field(
+        default=None,
+        description="Optional LLM provider override (e.g. ollama, openai, mock).",
+        examples=["ollama"],
+    )
     temperature: float = Field(
         default=0.7,
         ge=0.0,
@@ -41,13 +46,20 @@ class UsageMetadata(BaseModel):
     completion_tokens: int = Field(default=0, description="Tokens generated in response")
     total_tokens: int = Field(default=0, description="Total tokens consumed")
     duration_ms: float = Field(default=0.0, description="Execution duration in milliseconds")
+    estimated_cost_usd: float = Field(
+        default=0.0, description="Estimated inference cost in USD (0.0 for local models)"
+    )
 
 
 class ChatResponse(BaseModel):
     response: str = Field(..., description="Generated text response from the model")
     model: str = Field(..., description="Model identifier that produced the response")
     provider: str = Field(
-        ..., description="Provider that executed the inference (e.g. ollama, mock)"
+        ..., description="Provider that executed the inference (e.g. ollama, openai, mock)"
     )
     usage: UsageMetadata = Field(..., description="Token and execution telemetry")
     request_id: str = Field(..., description="Unique correlation identifier for the request")
+    fallback_used: bool = Field(
+        default=False, description="True if primary model/provider failed and fallback succeeded"
+    )
+    attempts: int = Field(default=1, description="Total inference attempts made across retries")

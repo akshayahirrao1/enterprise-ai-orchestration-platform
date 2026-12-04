@@ -49,16 +49,23 @@ class Settings(BaseSettings):
     )
 
     # --- LLM Gateway & Providers ---
-    default_llm_provider: Literal["ollama", "mock"] = Field(
+    default_llm_provider: Literal["ollama", "openai", "mock"] = Field(
         default="mock", alias="DEFAULT_LLM_PROVIDER"
     )
+    fallback_provider: Literal["ollama", "openai", "mock"] | None = Field(
+        default=None, alias="FALLBACK_PROVIDER"
+    )
     ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    openai_base_url: str = Field(default="https://api.openai.com/v1", alias="OPENAI_BASE_URL")
     default_model: str = Field(default="llama3.2:3b", alias="DEFAULT_MODEL")
     fast_model: str = Field(default="llama3.2:1b", alias="FAST_MODEL")
     strong_model: str = Field(default="llama3.2:3b", alias="STRONG_MODEL")
     fallback_model: str = Field(default="llama3.2:1b", alias="FALLBACK_MODEL")
     llm_timeout_seconds: float = Field(default=60.0, alias="LLM_TIMEOUT_SECONDS")
     llm_max_retries: int = Field(default=2, alias="LLM_MAX_RETRIES")
+    llm_retry_backoff_factor: float = Field(default=1.5, alias="LLM_RETRY_BACKOFF_FACTOR")
+    llm_retry_base_wait_seconds: float = Field(default=0.5, alias="LLM_RETRY_BASE_WAIT_SECONDS")
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
