@@ -1,0 +1,43 @@
+# Git and VCS
+.git/
+.gitignore
+.github/
+
+# Virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local environment secrets (never bake secrets into container images)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.yaml
+
+# Tests & Documentation (not needed in production runtime image)
+tests/
+docs/
+evaluation/
+scratch/
+
+# Local data & logs
+*.log
+logs/
+*.db
+*.sqlite3
+data/
+storage/
+pgdata/
+qdrant_storage/
+redis_data/

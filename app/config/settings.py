@@ -4,8 +4,14 @@ Application Configuration and Settings Management using Pydantic Settings.
 
 from functools import lru_cache
 from typing import List, Literal
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+_INSECURE_SECRET_PREFIXES = (
+    "dev-insecure-",
+    "change-this-in-production",
+)
 
 
 class Settings(BaseSettings):
@@ -57,6 +63,20 @@ class Settings(BaseSettings):
     fallback_model: str = Field(default="llama3.2:1b", alias="FALLBACK_MODEL")
     llm_timeout_seconds: float = Field(default=60.0, alias="LLM_TIMEOUT_SECONDS")
     llm_max_retries: int = Field(default=2, alias="LLM_MAX_RETRIES")
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        """Enforce secure defaults when running in production."""
+        if self.app_env == "production":
+            if self.debug:
+                raise ValueError("DEBUG must be False when APP_ENV is 'production'.")
+            if len(self.secret_key) < 32 or any(
+                self.secret_key.startswith(prefix) for prefix in _INSECURE_SECRET_PREFIXES
+            ):
+                raise ValueError(
+                    "SECRET_KEY must be a strong, non-default secret (>=32 chars) in production."
+                )
+        return self
 
 
 @lru_cache(maxsize=1)

@@ -44,12 +44,16 @@ def create_app(settings: Settings = None) -> FastAPI:
     if settings is None:
         settings = get_settings()
 
+    log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
+    logging.getLogger().setLevel(log_level)
+    logger.setLevel(log_level)
+
     app = FastAPI(
         title=settings.app_name,
         description="Enterprise AI Orchestration & Autonomous Workflow Platform API",
         version="0.1.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None if settings.app_env == "production" and not settings.debug else "/docs",
+        redoc_url=None if settings.app_env == "production" and not settings.debug else "/redoc",
         lifespan=lifespan,
     )
 
