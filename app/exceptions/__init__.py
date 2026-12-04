@@ -1,8 +1,8 @@
 from app.exceptions.handlers import (
     AppBaseException,
+    InvalidModelError,
     LLMProviderError,
     LLMTimeoutError,
-    InvalidModelError,
     setup_exception_handlers,
 )
 

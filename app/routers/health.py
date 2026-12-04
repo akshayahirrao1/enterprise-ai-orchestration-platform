@@ -2,7 +2,10 @@
 Health and readiness probe router.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
+
 from app.config.settings import Settings, get_settings
 from app.llm import get_llm_client
 from app.llm.base import BaseLLMClient
@@ -12,7 +15,7 @@ router = APIRouter(tags=["Health"])
 
 
 @router.get("/health", response_model=HealthResponse, summary="Liveness Probe")
-async def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
+async def get_health(settings: Annotated[Settings, Depends(get_settings)]) -> HealthResponse:
     """Liveness probe verifying that the application process is running."""
     return HealthResponse(
         status="healthy",
@@ -24,7 +27,7 @@ async def get_health(settings: Settings = Depends(get_settings)) -> HealthRespon
 
 @router.get("/health/ready", response_model=ReadinessResponse, summary="Readiness Probe")
 async def get_readiness(
-    llm_client: BaseLLMClient = Depends(get_llm_client),
+    llm_client: Annotated[BaseLLMClient, Depends(get_llm_client)],
 ) -> ReadinessResponse:
     """Readiness probe verifying that dependencies (e.g. LLM Gateway) are accessible."""
     llm_healthy = await llm_client.health_check()

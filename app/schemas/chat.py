@@ -2,7 +2,6 @@
 Chat request and response schemas for Phase 1 vertical slice.
 """
 
-from typing import Optional
 from pydantic import BaseModel, Field
 
 
@@ -14,7 +13,7 @@ class ChatRequest(BaseModel):
         description="The prompt or question submitted by the user",
         examples=["What is an enterprise AI orchestrator?"],
     )
-    model: Optional[str] = Field(
+    model: str | None = Field(
         default=None,
         description="Optional model identifier override. If omitted, default model is selected.",
         examples=["llama3.2:3b"],
@@ -31,7 +30,7 @@ class ChatRequest(BaseModel):
         le=8192,
         description="Maximum generation token ceiling",
     )
-    system_prompt: Optional[str] = Field(
+    system_prompt: str | None = Field(
         default=None,
         description="Optional system instruction defining the persona/role",
     )
@@ -47,6 +46,8 @@ class UsageMetadata(BaseModel):
 class ChatResponse(BaseModel):
     response: str = Field(..., description="Generated text response from the model")
     model: str = Field(..., description="Model identifier that produced the response")
-    provider: str = Field(..., description="Provider that executed the inference (e.g. ollama, mock)")
+    provider: str = Field(
+        ..., description="Provider that executed the inference (e.g. ollama, mock)"
+    )
     usage: UsageMetadata = Field(..., description="Token and execution telemetry")
     request_id: str = Field(..., description="Unique correlation identifier for the request")

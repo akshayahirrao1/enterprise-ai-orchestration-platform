@@ -4,6 +4,7 @@ Unit and integration tests for the /api/v1/chat endpoint.
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from app.config.settings import Settings
 from app.llm import get_llm_client
 from app.llm.mock import MockLLMClient

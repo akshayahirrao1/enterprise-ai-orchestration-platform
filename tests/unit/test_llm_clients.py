@@ -3,11 +3,12 @@ Unit tests for BaseLLMClient implementations: MockLLMClient and OllamaClient.
 """
 
 import pytest
+
+from app.config.settings import Settings
 from app.exceptions.handlers import LLMProviderError, LLMTimeoutError
 from app.llm import get_llm_client
 from app.llm.mock import MockLLMClient
 from app.llm.ollama import OllamaClient
-from app.config.settings import Settings
 
 
 @pytest.mark.asyncio

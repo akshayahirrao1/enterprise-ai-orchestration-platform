@@ -4,7 +4,6 @@ Abstract Base LLM Client defining the standard provider-agnostic interface.
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -26,8 +25,8 @@ class BaseLLMClient(ABC):
     async def generate(
         self,
         prompt: str,
-        model: Optional[str] = None,
-        system_prompt: Optional[str] = None,
+        model: str | None = None,
+        system_prompt: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
     ) -> LLMResult:

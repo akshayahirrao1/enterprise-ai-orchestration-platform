@@ -4,12 +4,13 @@ deployment documentation, and production configuration guardrails.
 """
 
 from pathlib import Path
+
 import pytest
 import yaml
 from pydantic import ValidationError
+
 from app.config.settings import Settings
 from app.main import create_app
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 

@@ -3,10 +3,10 @@ Application Configuration and Settings Management using Pydantic Settings.
 """
 
 from functools import lru_cache
-from typing import List, Literal
+from typing import Literal
+
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 _INSECURE_SECRET_PREFIXES = (
     "dev-insecure-",
@@ -42,10 +42,8 @@ class Settings(BaseSettings):
 
     # --- Security & Authentication ---
     api_key_header_name: str = Field(default="X-API-Key", alias="API_KEY_HEADER_NAME")
-    default_api_key: str = Field(
-        default="dev-enterprise-api-key-12345", alias="DEFAULT_API_KEY"
-    )
-    allowed_origins: List[str] = Field(
+    default_api_key: str = Field(default="dev-enterprise-api-key-12345", alias="DEFAULT_API_KEY")
+    allowed_origins: list[str] = Field(
         default=["http://localhost:3000", "http://localhost:8000"],
         alias="ALLOWED_ORIGINS",
     )
@@ -54,9 +52,7 @@ class Settings(BaseSettings):
     default_llm_provider: Literal["ollama", "mock"] = Field(
         default="mock", alias="DEFAULT_LLM_PROVIDER"
     )
-    ollama_base_url: str = Field(
-        default="http://localhost:11434", alias="OLLAMA_BASE_URL"
-    )
+    ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
     default_model: str = Field(default="llama3.2:3b", alias="DEFAULT_MODEL")
     fast_model: str = Field(default="llama3.2:1b", alias="FAST_MODEL")
     strong_model: str = Field(default="llama3.2:3b", alias="STRONG_MODEL")

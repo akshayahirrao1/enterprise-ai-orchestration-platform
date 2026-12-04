@@ -3,7 +3,7 @@ Mock LLM client implementation for offline development, deterministic testing, a
 """
 
 import time
-from typing import Optional
+
 from app.exceptions.handlers import LLMProviderError, LLMTimeoutError
 from app.llm.base import BaseLLMClient, LLMResult
 
@@ -17,7 +17,7 @@ class MockLLMClient(BaseLLMClient):
         self,
         default_model: str = "mock-model",
         simulate_latency_ms: float = 10.0,
-        simulate_error: Optional[str] = None,
+        simulate_error: str | None = None,
         is_healthy: bool = True,
     ):
         self.default_model = default_model
@@ -28,8 +28,8 @@ class MockLLMClient(BaseLLMClient):
     async def generate(
         self,
         prompt: str,
-        model: Optional[str] = None,
-        system_prompt: Optional[str] = None,
+        model: str | None = None,
+        system_prompt: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
     ) -> LLMResult:

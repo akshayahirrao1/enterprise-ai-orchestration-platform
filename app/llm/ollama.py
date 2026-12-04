@@ -3,8 +3,10 @@ Ollama LLM provider adapter for local model inference.
 """
 
 import time
-from typing import Optional
+from typing import Any
+
 import httpx
+
 from app.exceptions.handlers import LLMProviderError, LLMTimeoutError
 from app.llm.base import BaseLLMClient, LLMResult
 
@@ -27,13 +29,13 @@ class OllamaClient(BaseLLMClient):
     async def generate(
         self,
         prompt: str,
-        model: Optional[str] = None,
-        system_prompt: Optional[str] = None,
+        model: str | None = None,
+        system_prompt: str | None = None,
         temperature: float = 0.7,
         max_tokens: int = 1024,
     ) -> LLMResult:
         resolved_model = model or self.default_model
-        payload = {
+        payload: dict[str, Any] = {
             "model": resolved_model,
             "prompt": prompt,
             "stream": False,
@@ -53,7 +55,9 @@ class OllamaClient(BaseLLMClient):
                 response.raise_for_status()
                 data = response.json()
         except httpx.TimeoutException as exc:
-            raise LLMTimeoutError(f"Ollama request timed out after {self.timeout_seconds}s") from exc
+            raise LLMTimeoutError(
+                f"Ollama request timed out after {self.timeout_seconds}s"
+            ) from exc
         except httpx.ConnectError as exc:
             raise LLMProviderError(f"Failed to connect to Ollama at {self.base_url}") from exc
         except httpx.HTTPStatusError as exc:
@@ -61,7 +65,9 @@ class OllamaClient(BaseLLMClient):
                 f"Ollama API returned error {exc.response.status_code}: {exc.response.text}"
             ) from exc
         except Exception as exc:
-            raise LLMProviderError(f"Unexpected error communicating with Ollama: {str(exc)}") from exc
+            raise LLMProviderError(
+                f"Unexpected error communicating with Ollama: {str(exc)}"
+            ) from exc
 
         duration_ms = (time.perf_counter() - start_time) * 1000.0
 

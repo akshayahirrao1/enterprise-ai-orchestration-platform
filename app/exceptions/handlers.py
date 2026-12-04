@@ -2,7 +2,8 @@
 Standard domain exceptions and global FastAPI error handlers.
 """
 
-from typing import Any, Dict
+from typing import Any
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -43,7 +44,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppBaseException)
     async def app_base_exception_handler(request: Request, exc: AppBaseException) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "error": exc.__class__.__name__,
             "detail": exc.message,
             "status_code": exc.status_code,
@@ -54,12 +55,10 @@ def setup_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         request_id = getattr(request.state, "request_id", "unknown")
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "error": "InternalServerError",
             "detail": "An unexpected server error occurred.",
             "status_code": status.HTTP_500_INTERNAL_SERVER_ERROR,
             "request_id": request_id,
         }
-        return JSONResponse(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=payload
-        )
+        return JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=payload)

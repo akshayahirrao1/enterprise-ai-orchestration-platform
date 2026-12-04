@@ -4,6 +4,7 @@ Pytest configuration and shared fixtures for the test suite.
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from app.config.settings import Settings, get_settings
 from app.llm import get_llm_client
 from app.llm.mock import MockLLMClient

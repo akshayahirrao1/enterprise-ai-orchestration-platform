@@ -4,6 +4,7 @@ Unit tests for the health and readiness endpoints.
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from app.config.settings import Settings
 from app.llm import get_llm_client
 from app.llm.mock import MockLLMClient

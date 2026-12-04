@@ -3,8 +3,10 @@ Chat API Router exposing the Phase 1 LLM completion endpoint.
 """
 
 import uuid
-from typing import Optional
-from fastapi import APIRouter, Body, Depends, Header
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header
+
 from app.llm import get_llm_client
 from app.llm.base import BaseLLMClient
 from app.schemas.chat import ChatRequest, ChatResponse
@@ -13,7 +15,9 @@ from app.services.chat import ChatService
 router = APIRouter(prefix="/api/v1", tags=["Chat"])
 
 
-def get_chat_service(llm_client: BaseLLMClient = Depends(get_llm_client)) -> ChatService:
+def get_chat_service(
+    llm_client: Annotated[BaseLLMClient, Depends(get_llm_client)],
+) -> ChatService:
     """Dependency provider for ChatService."""
     return ChatService(llm_client=llm_client)
 
@@ -21,8 +25,8 @@ def get_chat_service(llm_client: BaseLLMClient = Depends(get_llm_client)) -> Cha
 @router.post("/chat", response_model=ChatResponse, summary="Submit Chat Prompt")
 async def chat_endpoint(
     chat_request: ChatRequest,
-    x_request_id: Optional[str] = Header(None, alias="X-Request-ID"),
-    chat_service: ChatService = Depends(get_chat_service),
+    chat_service: Annotated[ChatService, Depends(get_chat_service)],
+    x_request_id: Annotated[str | None, Header(alias="X-Request-ID")] = None,
 ) -> ChatResponse:
     """
     Submit a prompt to the LLM Gateway and receive a structured response.

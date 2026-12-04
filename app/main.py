@@ -2,12 +2,14 @@
 Enterprise AI Orchestration Platform - Main Application Entrypoint.
 """
 
-from contextlib import asynccontextmanager
 import logging
 import uuid
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
+
 from app.config.settings import Settings, get_settings
 from app.exceptions.handlers import setup_exception_handlers
 from app.routers.chat import router as chat_router
@@ -39,7 +41,7 @@ async def lifespan(app: FastAPI):
     logger.info(f"Shutting down {settings.app_name}")
 
 
-def create_app(settings: Settings = None) -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory for the Enterprise AI Orchestration Platform."""
     if settings is None:
         settings = get_settings()
