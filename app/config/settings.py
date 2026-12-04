@@ -67,6 +67,18 @@ class Settings(BaseSettings):
     llm_retry_backoff_factor: float = Field(default=1.5, alias="LLM_RETRY_BACKOFF_FACTOR")
     llm_retry_base_wait_seconds: float = Field(default=0.5, alias="LLM_RETRY_BASE_WAIT_SECONDS")
 
+    # --- Vector Database & RAG ---
+    vector_db_type: Literal["inmemory", "qdrant"] = Field(
+        default="inmemory", alias="VECTOR_DB_TYPE"
+    )
+    qdrant_url: str = Field(default="http://localhost:6333", alias="QDRANT_URL")
+    qdrant_collection: str = Field(default="enterprise_knowledge", alias="QDRANT_COLLECTION")
+    embedder_type: Literal["hash", "ollama"] = Field(default="hash", alias="EMBEDDER_TYPE")
+    embedding_model: str = Field(default="all-MiniLM-L6-v2", alias="EMBEDDING_MODEL")
+    embedding_dimension: int = Field(default=384, alias="EMBEDDING_DIMENSION")
+    rag_chunk_size: int = Field(default=500, alias="RAG_CHUNK_SIZE")
+    rag_chunk_overlap: int = Field(default=80, alias="RAG_CHUNK_OVERLAP")
+
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
         """Enforce secure defaults when running in production."""
